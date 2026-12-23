@@ -1,0 +1,17 @@
+// 定期実行の入口（pg_cron から1時間ごとに呼ばれる）。合言葉ヘッダーがないと動かない。
+import { runPipeline } from "../_shared/pipeline.ts";
+import { makeDb, makeDeps, safeEqual } from "../_shared/env.ts";
+
+Deno.serve(async (req) => {
+  if (req.method !== "POST" || !safeEqual(req.headers.get("x-cron-secret") ?? "", Deno.env.get("CRON_SECRET") ?? "")) {
+    return new Response("forbidden", { status: 403 });
+  }
+  const db = makeDb();
+  try {
+    const report = await runPipeline(makeDeps(db));
+    return Response.json(report);
+  } catch (e) {
+    await db.rpc("log_error", { p_source: "pipeline", p_message: e instanceof Error ? e.message : String(e) }).catch(() => {});
+    return new Response("error", { status: 500 });
+  }
+});

@@ -1,0 +1,11 @@
+# Supabase CLI 設定
+project_id = "kiwami-threads"
+
+[functions.pipeline]
+verify_jwt = false   # pg_cron から合言葉ヘッダーで呼ぶため（関数内で確認）
+
+[functions.oauth]
+verify_jwt = false   # Threads の認可画面・Meta からの通知を受けるため（state と署名で確認）
+
+[functions.admin]
+verify_jwt = true    # ログインした人だけ（さらに関数内で管理者か確認）

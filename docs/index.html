@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="極 管理">
+<meta name="theme-color" content="#0b0b0c">
+<meta name="robots" content="noindex">
+<title>麻雀の極 Threads 管理</title>
+<style>
+:root{--bg:#0b0b0c;--card:#16161a;--line:#2a2a30;--gold:#d4af6a;--gold2:#f3dca0;--text:#ecebe6;--sub:#9a988f;--red:#e0544b;--green:#5fbf87;--amber:#e0a84b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,"Hiragino Sans","Noto Sans JP",sans-serif}
+header{position:sticky;top:0;z-index:10;background:rgba(11,11,12,.92);backdrop-filter:blur(12px);padding:calc(env(safe-area-inset-top) + 10px) 16px 10px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+header h1{font-size:16px;margin:0;flex:1;letter-spacing:.08em;background:linear-gradient(90deg,var(--gold2),var(--gold));-webkit-background-clip:text;color:transparent}
+.stop{border:0;border-radius:999px;padding:9px 14px;font-weight:700;font-size:14px;background:var(--red);color:#fff}
+.stop.resume{background:#333;color:var(--gold2);border:1px solid var(--gold)}
+main{padding:14px 14px calc(env(safe-area-inset-bottom) + 90px)}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:rgba(16,16,18,.96);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:10}
+nav button{flex:1;background:none;border:0;color:var(--sub);padding:10px 0 9px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:3px;position:relative}
+nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7}
+nav button.on{color:var(--gold2)}
+.badge{position:absolute;top:5px;left:calc(50% + 6px);background:var(--red);color:#fff;border-radius:9px;font-size:10px;min-width:17px;padding:0 4px;line-height:17px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.stat b{display:block;font-size:26px;font-weight:600;color:var(--gold2);font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--sub)}
+.stat.wide{grid-column:span 2}
+h2{font-size:13px;color:var(--sub);font-weight:600;margin:18px 2px 8px;letter-spacing:.05em}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row label{flex:1}
+.row small{display:block;color:var(--sub);font-size:12px}
+.pill{display:inline-block;font-size:11px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--sub)}
+.pill.ok{color:var(--green);border-color:#2f5a42}.pill.ng{color:var(--red);border-color:#5a2f2f}.pill.hold{color:var(--amber);border-color:#5a4a2f}
+.tog{appearance:none;width:51px;height:31px;border-radius:999px;background:#3a3a40;position:relative;flex:none;transition:.2s}
+.tog:checked{background:var(--gold)}
+.tog::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;transition:.2s}
+.tog:checked::after{left:22px}
+input[type=number],input[type=text],input[type=email],select,textarea{background:#0f0f12;border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;font-size:16px;font-family:inherit}
+input[type=number]{width:84px;text-align:right}
+textarea{width:100%;min-height:96px;resize:vertical}
+.btn{border:1px solid var(--gold);background:none;color:var(--gold2);border-radius:10px;padding:10px 14px;font-size:15px;font-weight:600}
+.btn.fill{background:linear-gradient(180deg,var(--gold2),var(--gold));color:#1a1408;border:0}
+.btn.ghost{border-color:var(--line);color:var(--sub)}
+.btns{display:flex;gap:8px;margin-top:10px}.btns .btn{flex:1}
+.post{font-size:14px;color:#cfcdc6;white-space:pre-wrap;word-break:break-word;background:#0f0f12;border-radius:10px;padding:10px;margin:8px 0}
+.meta{font-size:12px;color:var(--sub);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.meta a{color:var(--gold)}
+.reply{white-space:pre-wrap;word-break:break-word}
+.notice{border-left:3px solid var(--amber);padding:10px 12px;background:#1d1912;border-radius:8px;font-size:13px;margin-bottom:12px}
+.notice.red{border-color:var(--red);background:#1f1313}
+.seg{display:flex;background:#121215;border:1px solid var(--line);border-radius:10px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;border:0;background:none;color:var(--sub);padding:8px;border-radius:8px;font-size:14px}
+.seg button.on{background:#26262c;color:var(--gold2)}
+.empty{color:var(--sub);text-align:center;padding:30px 0;font-size:14px}
+.kw{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.kw span{flex:1}.kw .x{background:none;border:0;color:var(--sub);font-size:20px;padding:0 6px}
+#toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 80px);transform:translateX(-50%);background:#2a2a30;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:20}
+#toast.show{opacity:1}
+.login{max-width:360px;margin:60px auto;text-align:center}
+.login input{width:100%;margin:14px 0}
+</style>
+</head>
+<body>
+<header>
+  <h1>麻雀の極 ◆ Threads</h1>
+  <button id="stopBtn" class="stop" hidden>緊急停止</button>
+</header>
+<main id="main"></main>
+<nav id="nav" hidden></nav>
+<div id="toast"></div>
+<script type="module">
+const DEMO = new URLSearchParams(location.search).has("demo");
+const CONFIG = DEMO ? {} : (await import("./config.js")).default;
+const sb = DEMO ? null : (await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm")).createClient(CONFIG.SUPABASE_URL, CONFIG.SUPABASE_ANON_KEY);
+const $ = (s) => document.querySelector(s);
+const el = (tag, attrs = {}, ...kids) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") e.className = v; else if (k.startsWith("on")) e.addEventListener(k.slice(2), v);
+    else if (v === true) e.setAttribute(k, ""); else if (v !== false && v != null) e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k != null) e.append(k instanceof Node ? k : document.createTextNode(String(k))); // 文字は必ずテキストとして入れる
+  return e;
+};
+const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2200); };
+const fmt = (s) => s ? new Date(s).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
+const safeUrl = (u) => (typeof u === "string" && /^https:\/\/(www\.)?threads\.(net|com)\//.test(u)) ? u : null;
+
+let data = null, tab = "home", histMode = "replies";
+
+async function api(action, extra = {}) {
+  if (DEMO) return demoApi(action, extra);
+  const { data: s } = await sb.auth.getSession();
+  const res = await fetch(CONFIG.SUPABASE_URL + "/functions/v1/admin", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: "Bearer " + s.session?.access_token, apikey: CONFIG.SUPABASE_ANON_KEY },
+    body: JSON.stringify({ action, ...extra }),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(j.error || "通信に失敗しました");
+  return j;
+}
+async function refresh() { data = await api("overview"); render(); }
+async function act(action, extra, msg) {
+  try { await api(action, extra); if (msg) toast(msg); await refresh(); } catch (e) { toast(e.message); }
+}
+
+const ICONS = {
+  home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
+  queue: '<path d="M4 6h16M4 12h16M4 18h10"/><circle cx="19" cy="18" r="2"/>',
+  hist: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  set: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  err: '<path d="M12 3l10 18H2z"/><path d="M12 10v5M12 18v.5"/>',
+};
+function renderNav() {
+  const n = $("#nav"); n.hidden = false; n.replaceChildren();
+  const items = [["home", "ホーム"], ["queue", "承認待ち"], ["hist", "履歴"], ["set", "設定"], ["err", "エラー"]];
+  for (const [k, label] of items) {
+    const b = el("button", { class: tab === k ? "on" : "", onclick: () => { tab = k; render(); scrollTo(0, 0); } });
+    b.innerHTML = `<svg viewBox="0 0 24 24">${ICONS[k]}</svg>`; // 固定のアイコンのみ
+    b.append(label);
+    const cnt = k === "queue" ? data.drafts.filter((d) => d.status === "draft").length : 0;
+    if (cnt) b.append(el("span", { class: "badge" }, cnt));
+    n.append(b);
+  }
+}
+
+function render() {
+  const s = data.settings;
+  const stop = $("#stopBtn"); stop.hidden = false;
+  stop.className = s.emergency_stop ? "stop resume" : "stop";
+  stop.textContent = s.emergency_stop ? "停止を解除" : "緊急停止";
+  stop.onclick = () => s.emergency_stop
+    ? act("resume", {}, "停止を解除しました（自動返信はOFFのままです）")
+    : confirm("すべての検索と返信をすぐに止めますか？") && act("emergency_stop", {}, "緊急停止しました");
+  renderNav();
+  const m = $("#main"); m.replaceChildren(...({ home, queue, hist, set, err })[tab]());
+}
+
+function notices() {
+  const s = data.settings, out = [];
+  if (s.emergency_stop) out.push(el("div", { class: "notice red" }, "緊急停止中です。検索も返信も行いません。"));
+  else if (s.paused_reason) out.push(el("div", { class: "notice red" }, "自動停止：" + s.paused_reason));
+  if (!s.permission_verified) out.push(el("div", { class: "notice" }, "Threads の検索権限（threads_keyword_search）がまだ確認できていません。確認できるまで返信は送信されません。"));
+  return out;
+}
+
+function home() {
+  const st = data.stats || {}, s = data.settings;
+  const stat = (n, l, wide) => el("div", { class: "stat" + (wide ? " wide" : "") }, el("b", {}, n ?? 0), el("span", {}, l));
+  return [
+    ...notices(),
+    el("div", { class: "grid" },
+      stat(st.searches, "本日の検索数"), stat(st.posts_found, "検索した投稿数"),
+      stat(st.judged_target, "AI対象判定数"), stat(st.awaiting_approval, "承認待ち"),
+      stat(st.sent, "返信成功数"), stat(st.failed, "返信失敗数")),
+    el("div", { class: "card" },
+      el("div", { class: "row" }, el("label", {}, "自動返信", el("small", {}, s.auto_reply_enabled ? "ON：条件を満たせば送信します" : "OFF：送信しません")),
+        el("input", { type: "checkbox", class: "tog", checked: s.auto_reply_enabled, onchange: (e) => act("update_settings", { settings: { auto_reply_enabled: e.target.checked } }, e.target.checked ? "自動返信をONにしました" : "自動返信をOFFにしました") })),
+      el("div", { class: "row" }, el("label", {}, "モード", el("small", {}, s.mode === "auto" ? "自動：AIの下書きをそのまま送信" : "承認：あなたが承認したものだけ送信")),
+        el("span", { class: "pill " + (s.mode === "auto" ? "hold" : "ok") }, s.mode === "auto" ? "自動" : "承認")),
+      el("div", { class: "row" }, el("label", {}, "Threads連携", el("small", {}, data.token?.valid ? "期限 " + fmt(data.token.expires_at) + "（自動更新）" : "まだ連携していません")),
+        data.token?.valid ? el("span", { class: "pill ok" }, "連携済み") : el("button", { class: "btn", onclick: connect }, "連携する")),
+      el("div", { class: "row" }, el("label", {}, "API権限"), el("span", { class: "pill " + (s.permission_verified ? "ok" : "ng") }, s.permission_verified ? "確認済み" : "未確認")),
+      el("div", { class: "row" }, el("label", {}, "返信の条件", el("small", {}, `1日${s.max_replies_per_day}件まで ・ ${s.min_interval_minutes}分あける ・ ${s.active_start_hour}〜${s.active_end_hour}時`)))),
+    el("button", { class: "btn", style: "width:100%", onclick: async (e) => { e.target.disabled = true; e.target.textContent = "実行中…"; try { await api("run_now"); toast("実行しました"); await refresh(); } catch (x) { toast(x.message); e.target.disabled = false; e.target.textContent = "今すぐ1回実行"; } } }, "今すぐ1回実行"),
+  ];
+}
+
+async function connect() {
+  try { const r = await api("threads_connect"); if (r.url) location.href = r.url; } catch (e) { toast(e.message); }
+}
+
+function postBlock(d) {
+  const url = safeUrl(d.permalink);
+  return [
+    el("div", { class: "meta" }, el("span", {}, "@" + (d.username || "?")), el("span", {}, fmt(d.posted_at || d.created_at)), url ? el("a", { href: url, target: "_blank", rel: "noopener" }, "元の投稿") : null),
+    el("div", { class: "post" }, d.post_text || ""),
+  ];
+}
+
+function queue() {
+  const ds = data.drafts;
+  if (!ds.length) return [el("div", { class: "empty" }, "承認待ちの返信はありません")];
+  return ds.map((d) => {
+    const ta = el("textarea", { maxlength: "500" }); ta.value = d.text;
+    return el("div", { class: "card" },
+      ...postBlock(d),
+      el("div", { class: "meta" }, el("span", { class: "pill ok" }, "確信度 " + Math.round((d.confidence || 0) * 100) + "%"), el("span", {}, d.reason || ""), d.status === "approved" ? el("span", { class: "pill hold" }, "承認済み・送信待ち") : null),
+      el("h2", {}, "返信の下書き（編集できます）"), ta,
+      d.status === "draft" ? el("div", { class: "btns" },
+        el("button", { class: "btn ghost", onclick: () => act("review", { id: d.id, op: "skip" }, "見送りました") }, "見送る"),
+        el("button", { class: "btn fill", onclick: () => act("review", { id: d.id, op: "approve", text: ta.value }, "承認しました（条件が合う時間に送信）") }, "承認する"))
+      : el("div", { class: "btns" }, el("button", { class: "btn ghost", onclick: () => act("review", { id: d.id, op: "skip" }, "取り消しました") }, "送信を取り消す")));
+  });
+}
+
+function hist() {
+  const seg = el("div", { class: "seg" },
+    el("button", { class: histMode === "replies" ? "on" : "", onclick: () => { histMode = "replies"; render(); } }, "返信履歴"),
+    el("button", { class: histMode === "judge" ? "on" : "", onclick: () => { histMode = "judge"; render(); } }, "AI判定履歴"));
+  if (histMode === "replies") {
+    const L = { sent: ["送信済み", "ok"], failed: ["失敗", "ng"], skipped: ["見送り", ""], sending: ["送信中", "hold"] };
+    const rs = data.replies;
+    return [seg, ...(rs.length ? rs.map((r) => el("div", { class: "card" },
+      el("div", { class: "meta" }, el("span", { class: "pill " + (L[r.status]?.[1] || "") }, L[r.status]?.[0] || r.status), el("span", {}, fmt(r.sent_at || r.created_at))),
+      ...postBlock(r), el("div", { class: "reply" }, r.text), r.error ? el("div", { class: "meta", style: "color:var(--red);margin-top:6px" }, r.error) : null))
+      : [el("div", { class: "empty" }, "まだ返信はありません")])];
+  }
+  const V = { target: ["対象", "ok"], hold: ["保留", "hold"], reject: ["対象外", "ng"] };
+  const js = data.judgements;
+  return [seg, ...(js.length ? js.map((j) => el("div", { class: "card" },
+    el("div", { class: "meta" }, el("span", { class: "pill " + V[j.verdict][1] }, V[j.verdict][0]), el("span", {}, Math.round(j.confidence * 100) + "%"), el("span", {}, fmt(j.created_at))),
+    ...postBlock(j), el("div", { class: "meta" }, "理由：" + (j.reason || ""))))
+    : [el("div", { class: "empty" }, "まだ判定はありません")])];
+}
+
+function set() {
+  const s = data.settings;
+  const num = (key, label, sub, min, max, step = 1) => {
+    const i = el("input", { type: "number", min, max, step, inputmode: "decimal" }); i.value = s[key];
+    i.onchange = () => act("update_settings", { settings: { [key]: Number(i.value) } }, "保存しました");
+    return el("div", { class: "row" }, el("label", {}, label, sub ? el("small", {}, sub) : null), i);
+  };
+  const sel = el("select", { onchange: (e) => {
+    if (e.target.value === "auto" && !confirm("自動モードではAIの下書きを確認なしで送信します。よろしいですか？")) { e.target.value = s.mode; return; }
+    act("update_settings", { settings: { mode: e.target.value } }, "保存しました"); } },
+    el("option", { value: "approval" }, "承認モード"), el("option", { value: "auto" }, "自動モード"));
+  sel.value = s.mode;
+  const kwIn = el("input", { type: "text", placeholder: "キーワードを追加", maxlength: "50", style: "flex:1" });
+  return [
+    el("h2", {}, "自動返信"),
+    el("div", { class: "card" },
+      el("div", { class: "row" }, el("label", {}, "自動返信"), el("input", { type: "checkbox", class: "tog", checked: s.auto_reply_enabled, onchange: (e) => act("update_settings", { settings: { auto_reply_enabled: e.target.checked } }, "保存しました") })),
+      el("div", { class: "row" }, el("label", {}, "モード"), sel),
+      el("div", { class: "row" }, el("label", {}, "検索"), el("input", { type: "checkbox", class: "tog", checked: s.search_enabled, onchange: (e) => act("update_settings", { settings: { search_enabled: e.target.checked } }, "保存しました") }))),
+    el("h2", {}, "返信頻度"),
+    el("div", { class: "card" },
+      num("max_replies_per_day", "1日の上限（件）", "最初は3件程度がおすすめ", 0, 50),
+      num("min_interval_minutes", "返信の間隔（分）", "連続で送らないための最短間隔", 10, 1440),
+      num("active_start_hour", "返信する時間 開始（時）", null, 0, 23),
+      num("active_end_hour", "返信する時間 終了（時）", null, 1, 24),
+      num("min_confidence", "AIの確信度の下限", "これ未満の投稿には返信しない", 0.5, 1, 0.01),
+      num("max_post_age_hours", "何時間以内の投稿に返信するか", null, 1, 168),
+      num("user_cooldown_days", "同じ人に再び返信するまで（日）", null, 1, 365),
+      num("search_interval_minutes", "検索の間隔（分）", null, 15, 1440)),
+    el("h2", {}, "キーワード"),
+    el("div", { class: "card" },
+      ...data.keywords.map((k) => el("div", { class: "kw" }, el("span", { style: k.enabled ? "" : "color:var(--sub);text-decoration:line-through" }, k.keyword),
+        el("input", { type: "checkbox", class: "tog", checked: k.enabled, onchange: () => act("keyword", { op: "toggle", id: k.id }) }),
+        el("button", { class: "x", "aria-label": "削除", onclick: () => confirm(`「${k.keyword}」を削除しますか？`) && act("keyword", { op: "delete", id: k.id }, "削除しました") }, "×"))),
+      el("div", { class: "kw" }, kwIn, el("button", { class: "btn", onclick: () => kwIn.value.trim() && act("keyword", { op: "add", keyword: kwIn.value.trim() }, "追加しました") }, "追加"))),
+    el("h2", {}, "Threadsアカウント"),
+    el("div", { class: "card" }, el("div", { class: "row" }, el("label", {}, "連携をやり直す", el("small", {}, "トークンが切れたときや別アカウントにするとき")), el("button", { class: "btn", onclick: connect }, "連携する"))),
+    DEMO ? null : el("button", { class: "btn ghost", style: "width:100%;margin-top:14px", onclick: async () => { await sb.auth.signOut(); location.reload(); } }, "ログアウト"),
+  ];
+}
+
+function err() {
+  const es = data.errors;
+  if (!es.length) return [el("div", { class: "empty" }, "エラーはありません")];
+  return es.map((e) => el("div", { class: "card" }, el("div", { class: "meta" }, el("span", { class: "pill ng" }, e.source), el("span", {}, fmt(e.created_at))), el("div", { style: "margin-top:6px" }, e.message), e.detail ? el("div", { class: "meta" }, e.detail) : null));
+}
+
+function loginView(msg) {
+  const i = el("input", { type: "email", placeholder: "メールアドレス", autocomplete: "email" });
+  $("#main").replaceChildren(el("div", { class: "login" },
+    el("h2", { style: "color:var(--gold2);font-size:18px" }, "管理画面にログイン"),
+    el("p", { style: "color:var(--sub);font-size:13px" }, msg || "登録したメールアドレスにログイン用のリンクを送ります"),
+    i, el("button", { class: "btn fill", style: "width:100%", onclick: async () => {
+      const { error } = await sb.auth.signInWithOtp({ email: i.value.trim(), options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false } });
+      toast(error ? "送信できませんでした" : "メールを確認してください");
+    } }, "ログインリンクを送る")));
+}
+
+async function boot() {
+  if (DEMO) return refresh();
+  const { data: s } = await sb.auth.getSession();
+  if (!s.session) return loginView();
+  try { await refresh(); } catch (e) { loginView(e.message); }
+  setInterval(() => document.visibilityState === "visible" && refresh().catch(() => {}), 60000);
+}
+sb?.auth.onAuthStateChange((ev) => { if (ev === "SIGNED_IN" && !data) boot(); });
+boot();
+
+// ---- デモ用のデータ（?demo を付けたときだけ） ----
+function demoApi(action) {
+  if (action !== "overview") return {};
+  const now = Date.now(), ago = (m) => new Date(now - m * 60000).toISOString();
+  return {
+    token: { valid: true, expires_at: new Date(now + 55 * 86400000).toISOString() },
+    stats: { searches: 27, posts_found: 184, judged_target: 6, judged_total: 15, sent: 2, failed: 0, awaiting_approval: 2 },
+    settings: { auto_reply_enabled: true, mode: "approval", emergency_stop: false, search_enabled: true, permission_verified: true, max_replies_per_day: 3, min_interval_minutes: 90, active_start_hour: 9, active_end_hour: 22, min_confidence: 0.85, max_post_age_hours: 24, user_cooldown_days: 30, search_interval_minutes: 60 },
+    keywords: ["麻雀","三麻","MJ","MJ麻雀","ネット麻雀","麻雀仲間","三人麻雀","麻雀募集","オンライン麻雀"].map((k, i) => ({ id: i + 1, keyword: k, enabled: i !== 2 })),
+    drafts: [
+      { id: 11, status: "draft", username: "aki_mj", posted_at: ago(42), post_text: "三麻の仲間ほしいなー\n夜に打てる人いないかな", text: "夜の三麻いいですよね\n北抜きの判断いつも迷います\nうちでも三麻の卓が24時間立ってます", confidence: 0.93, reason: "打てる仲間を探している", permalink: "https://www.threads.net/@aki_mj/post/x" },
+      { id: 12, status: "draft", username: "ben.sanma", posted_at: ago(95), post_text: "MJの三麻にはまってる\n毎日打ってる", text: "MJの三麻テンポ早くて楽しいですよね\n一局が濃いのが好きです", confidence: 0.88, reason: "三麻を楽しんでいる" },
+    ],
+    replies: [
+      { id: 9, status: "sent", sent_at: ago(130), username: "kei", post_text: "役満はじめてあがれた", text: "役満おめでとうございます\nあの瞬間は手が震えますよね" },
+      { id: 8, status: "skipped", created_at: ago(300), username: "mio", post_text: "三麻って難しい…", text: "わかります…" },
+    ],
+    judgements: [
+      { verdict: "target", confidence: 0.93, reason: "打てる仲間を探している", created_at: ago(40), username: "aki_mj", post_text: "三麻の仲間ほしいなー" },
+      { verdict: "hold", confidence: 0.5, reason: "文脈が不明", created_at: ago(41), username: "dan", post_text: "三麻ってどうなんだろ" },
+      { verdict: "reject", confidence: 0.97, reason: "雀荘の告知", created_at: ago(43), username: "shop_x", post_text: "本日フリー卓あります" },
+    ],
+    errors: [{ source: "draft", message: "下書きを見送り：過去の返信と似すぎている", detail: "post_id=31", created_at: ago(60) }],
+  };
+}
+</script>
+</body>
+</html>
