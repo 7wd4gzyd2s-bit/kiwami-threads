@@ -1,5 +1,4 @@
 // 管理画面のAPI。ログイン（メールのマジックリンク）した管理者だけが使える。
-import { createClient } from "npm:@supabase/supabase-js@2";
 import { handleAdmin } from "../_shared/admin.ts";
 import { runPipeline } from "../_shared/pipeline.ts";
 import { makeDb, makeDeps, serviceClient, threadsConnectUrl } from "../_shared/env.ts";
@@ -16,10 +15,9 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return new Response("method", { status: 405, headers: cors });
 
   const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
-  const anon = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, { auth: { persistSession: false } });
-  const { data: u } = await anon.auth.getUser(jwt);
-  const email = u?.user?.email?.toLowerCase();
   const sb = serviceClient();
+  const { data: u } = jwt ? await sb.auth.getUser(jwt) : { data: null };  // ログイン中のユーザーを確認
+  const email = u?.user?.email?.toLowerCase();
   const ok = email ? (await sb.from("admins").select("email").eq("email", email).maybeSingle()).data : null;
   if (!ok) return Response.json({ error: "管理者としてログインしてください" }, { status: 401, headers: cors });
 

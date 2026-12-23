@@ -4,8 +4,17 @@ import type { Db } from "./pipeline.ts";
 import { ThreadsClient } from "./threads.ts";
 import { ClaudeClient } from "./claude.ts";
 
+// 新しい secret キー（sb_secret_…）を優先し、なければ従来の service_role キーを使う
+export function serverKey(): string {
+  try {
+    const keys = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}");
+    if (keys?.default) return keys.default;
+  } catch { /* 従来キーへ */ }
+  return Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+}
+
 export function serviceClient() {
-  return createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+  return createClient(Deno.env.get("SUPABASE_URL")!, serverKey(), { auth: { persistSession: false } });
 }
 
 export function makeDb(sb = serviceClient()): Db {

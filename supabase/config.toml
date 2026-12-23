@@ -8,4 +8,4 @@ verify_jwt = false   # pg_cron から合言葉ヘッダーで呼ぶため（関�
 verify_jwt = false   # Threads の認可画面・Meta からの通知を受けるため（state と署名で確認）
 
 [functions.admin]
-verify_jwt = true    # ログインした人だけ（さらに関数内で管理者か確認）
+verify_jwt = false   # 新しいAPIキー方式に合わせ、関数内でログインと管理者を確認する

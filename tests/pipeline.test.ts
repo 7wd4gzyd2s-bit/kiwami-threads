@@ -84,7 +84,7 @@ const deps = () => ({
 
 before(() => {
   psql(`drop database if exists ${DB}`, "postgres"); psql(`create database ${DB}`, "postgres");
-  for (const f of ["tests/supabase_stub.sql", "supabase/migrations/20261224000000_init.sql", "supabase/migrations/20261224000050_functions.sql", "supabase/migrations/20261224000060_admin.sql"])
+  for (const f of ["tests/supabase_stub.sql", "supabase/migrations/20261224000000_init.sql", "supabase/migrations/20261224000050_functions.sql", "supabase/migrations/20261224000060_admin.sql", "supabase/migrations/20261224000200_grants.sql", "supabase/migrations/20261224000300_stats_internal.sql"])
     execFileSync("psql", ["-qAt", "-U", "postgres", "-d", DB, "-v", "ON_ERROR_STOP=1", "-f", f], { stdio: ["ignore", "ignore", "pipe"] });
   psql("grant usage on schema public to service_role; grant all on all tables in schema public to service_role; grant all on all sequences in schema public to service_role;");
   psql(`select public.set_threads_token('T0', now() + interval '50 days')`);
