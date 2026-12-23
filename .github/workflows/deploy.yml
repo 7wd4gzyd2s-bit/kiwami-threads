@@ -19,5 +19,5 @@ jobs:
       - uses: supabase/setup-cli@v1
         with: { version: latest }
       - run: supabase link --project-ref "$PROJECT_REF"
-      - run: supabase db push
+      - run: supabase db push --linked --include-all
       - run: supabase functions deploy pipeline admin oauth --project-ref "$PROJECT_REF"
