@@ -108,7 +108,7 @@ export async function runPipeline(d: Deps, opts: { sendOnly?: boolean; force?: b
       const recent: string[] = await d.db.rpc("recent_reply_texts", { p_limit: 50 });
       for (const c of cands ?? []) {
         try {
-          const raw = await d.claude.complete(d.models.reply, buildReplySystem(s.club_profile), buildReplyUser({ id: c.post_id, threads_post_id: "", username: c.username, text: c.text, posted_at: c.posted_at }, recent), 400);
+          const raw = await d.claude.complete(d.models.reply, buildReplySystem(s.club_profile), buildReplyUser({ id: c.post_id, threads_post_id: "", username: s.review_demo ? "guest" : c.username, text: c.text, posted_at: c.posted_at }, recent), 400);
           const v = parseAndValidateReply(raw, recent);
           if (!v.ok) { await d.db.rpc("log_error", { p_source: "draft", p_message: "下書きを見送り：" + v.reason, p_detail: "post_id=" + c.post_id }); continue; }
           const id = await d.db.rpc("save_draft", { p_post_id: c.post_id, p_text: v.text });
