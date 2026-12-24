@@ -284,6 +284,12 @@ function loginView(msg) {
     el("button", { class: "btn fill", style: "width:100%;margin-top:4px", onclick: go }, "ログイン")));
 }
 
+const threadsResult = new URLSearchParams(location.search).get("threads");
+if (threadsResult) {
+  history.replaceState(null, "", location.pathname);
+  setTimeout(() => toast(threadsResult === "ok" ? "Threads と連携しました" : "Threads と連携できませんでした。エラータブを確認してください"), 800);
+}
+
 async function boot() {
   if (DEMO) return refresh();
   const { data: s } = await sb.auth.getSession();

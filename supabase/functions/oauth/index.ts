@@ -5,10 +5,13 @@ const APP_ID = Deno.env.get("THREADS_APP_ID") ?? "";
 const APP_SECRET = Deno.env.get("THREADS_APP_SECRET") ?? "";
 const REDIRECT = () => Deno.env.get("SUPABASE_URL") + "/functions/v1/oauth";
 
-const page = (title: string, msg: string) => new Response(
-  `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${title}</title>
-<body style="background:#0b0b0c;color:#ecebe6;font-family:-apple-system,sans-serif;text-align:center;padding:60px 20px"><h2 style="color:#f3dca0">${title}</h2><p>${msg}</p><p>この画面を閉じて管理画面に戻ってください。</p></body>`,
-  { headers: { "content-type": "text/html; charset=utf-8" } });
+// Supabase の関数は HTML をそのまま表示できないので、結果は管理画面に戻して表示する
+const ADMIN_URL = () => (Deno.env.get("PRIVACY_URL") ?? "").replace(/privacy\.html$/, "") || "https://example.com/";
+const page = (title: string, _msg: string) => {
+  const u = new URL(ADMIN_URL());
+  u.searchParams.set("threads", title.includes("しました") ? "ok" : "ng");
+  return new Response(null, { status: 302, headers: { Location: u.toString() } });
+};
 
 Deno.serve(async (req) => {
   const url = new URL(req.url);
