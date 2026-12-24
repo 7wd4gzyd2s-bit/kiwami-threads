@@ -62,7 +62,7 @@ textarea{width:100%;min-height:96px;resize:vertical}
 #toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 80px);transform:translateX(-50%);background:#2a2a30;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:20}
 #toast.show{opacity:1}
 .login{max-width:360px;margin:60px auto;text-align:center}
-.login input{width:100%;margin:14px 0}
+.login input{width:100%;margin:8px 0}
 </style>
 </head>
 <body>
@@ -269,14 +269,19 @@ function err() {
 }
 
 function loginView(msg) {
-  const i = el("input", { type: "email", placeholder: "メールアドレス", autocomplete: "email" });
+  const i = el("input", { type: "email", placeholder: "メールアドレス", autocomplete: "username" });
+  const pw = el("input", { type: "password", placeholder: "パスワード", autocomplete: "current-password" });
+  const go = async () => {
+    const { error } = await sb.auth.signInWithPassword({ email: i.value.trim(), password: pw.value });
+    if (error) return toast("ログインできませんでした：" + (error.message || ""));
+    boot();
+  };
+  pw.addEventListener("keydown", (e) => { if (e.key === "Enter") go(); });
   $("#main").replaceChildren(el("div", { class: "login" },
     el("h2", { style: "color:var(--gold2);font-size:18px" }, "管理画面にログイン"),
-    el("p", { style: "color:var(--sub);font-size:13px" }, msg || "登録したメールアドレスにログイン用のリンクを送ります"),
-    i, el("button", { class: "btn fill", style: "width:100%", onclick: async () => {
-      const { error } = await sb.auth.signInWithOtp({ email: i.value.trim(), options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false } });
-      toast(error ? "送信できませんでした：" + (error.message || error.code || "") : "メールを確認してください");
-    } }, "ログインリンクを送る")));
+    msg ? el("p", { style: "color:var(--sub);font-size:13px" }, msg) : null,
+    i, pw,
+    el("button", { class: "btn fill", style: "width:100%;margin-top:4px", onclick: go }, "ログイン")));
 }
 
 async function boot() {
