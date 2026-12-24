@@ -1,9 +1,8 @@
 // Threads アカウントとの連携（公式の認可画面 → トークン保存）と、Meta から呼ばれるアンインストール・削除の受け口
-import { makeDb, safeEqual, hmac } from "../_shared/env.ts";
+import { makeDb, safeEqual, hmac, serverKey } from "../_shared/env.ts";
 
 const APP_ID = Deno.env.get("THREADS_APP_ID") ?? "";
 const APP_SECRET = Deno.env.get("THREADS_APP_SECRET") ?? "";
-const SECRET = Deno.env.get("CRON_SECRET") ?? "";
 const REDIRECT = () => Deno.env.get("SUPABASE_URL") + "/functions/v1/oauth";
 
 const page = (title: string, msg: string) => new Response(
@@ -34,7 +33,7 @@ Deno.serve(async (req) => {
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state") ?? "";
   const [ts, s] = state.split(".");
-  if (!code || !ts || !s || !safeEqual(s, await hmac(SECRET, ts)) || Date.now() - Number(ts) > 15 * 60000) {
+  if (!code || !ts || !s || !safeEqual(s, await hmac(serverKey(), ts)) || Date.now() - Number(ts) > 15 * 60000) {
     return page("連携できませんでした", "リンクの期限が切れたか、正しくない手順です。管理画面からもう一度お試しください。");
   }
   try {

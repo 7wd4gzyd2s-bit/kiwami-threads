@@ -66,6 +66,6 @@ export async function threadsConnectUrl(): Promise<string> {
   u.searchParams.set("redirect_uri", Deno.env.get("SUPABASE_URL") + "/functions/v1/oauth");
   u.searchParams.set("scope", "threads_basic,threads_content_publish,threads_keyword_search,threads_manage_replies");
   u.searchParams.set("response_type", "code");
-  u.searchParams.set("state", ts + "." + (await hmac(Deno.env.get("CRON_SECRET") ?? "", ts)));
+  u.searchParams.set("state", ts + "." + (await hmac(serverKey(), ts)));
   return u.toString();
 }
