@@ -3,9 +3,9 @@ import { handleAdmin } from "../_shared/admin.ts";
 import { runPipeline } from "../_shared/pipeline.ts";
 import { makeDb, makeDeps, serviceClient, threadsConnectUrl } from "../_shared/env.ts";
 
-const ORIGIN = Deno.env.get("ADMIN_ORIGIN") ?? "*"; // 管理画面のURL（例 https://<ユーザー名>.github.io）
+// 認証は Authorization ヘッダーのトークンで行い Cookie は使わないので、どの画面からでも呼べてよい（中で管理者か確認する）
 const cors = {
-  "Access-Control-Allow-Origin": ORIGIN,
+  "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, content-type, apikey, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };

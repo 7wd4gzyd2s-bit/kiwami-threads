@@ -96,13 +96,14 @@ let data = null, tab = "home", histMode = "replies";
 async function api(action, extra = {}) {
   if (DEMO) return demoApi(action, extra);
   const { data: s } = await sb.auth.getSession();
+  if (!s.session) throw new Error("ログインが切れました。もう一度ログインしてください");
   const res = await fetch(CONFIG.SUPABASE_URL + "/functions/v1/admin", {
     method: "POST",
     headers: { "Content-Type": "application/json", Authorization: "Bearer " + s.session?.access_token, apikey: CONFIG.SUPABASE_ANON_KEY },
     body: JSON.stringify({ action, ...extra }),
   });
   const j = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(j.error || "通信に失敗しました");
+  if (!res.ok) throw new Error((j.error || "通信に失敗しました") + "（" + res.status + "）");
   return j;
 }
 async function refresh() { data = await api("overview"); render(); }
