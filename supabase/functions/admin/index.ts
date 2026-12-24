@@ -25,7 +25,7 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     if (body?.action === "threads_connect") return Response.json({ url: await threadsConnectUrl() }, { headers: cors });
-    const r = await handleAdmin(db, body, () => runPipeline(makeDeps(db)));
+    const r = await handleAdmin(db, body, () => runPipeline(makeDeps(db), { force: true }));
     return Response.json(r.body, { status: r.status, headers: cors });
   } catch (e) {
     const m = e instanceof Error ? e.message : String(e);

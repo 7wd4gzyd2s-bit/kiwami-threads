@@ -85,7 +85,7 @@ const deps = () => ({
 
 before(() => {
   psql(`drop database if exists ${DB}`, "postgres"); psql(`create database ${DB}`, "postgres");
-  for (const f of ["tests/supabase_stub.sql", "supabase/migrations/20261224000000_init.sql", "supabase/migrations/20261224000050_functions.sql", "supabase/migrations/20261224000060_admin.sql", "supabase/migrations/20261224000200_grants.sql", "supabase/migrations/20261224000300_stats_internal.sql", "supabase/migrations/20261224000500_review_demo.sql"])
+  for (const f of ["tests/supabase_stub.sql", "supabase/migrations/20261224000000_init.sql", "supabase/migrations/20261224000050_functions.sql", "supabase/migrations/20261224000060_admin.sql", "supabase/migrations/20261224000200_grants.sql", "supabase/migrations/20261224000300_stats_internal.sql", "supabase/migrations/20261224000500_review_demo.sql", "supabase/migrations/20261224000600_force_search.sql"])
     execFileSync("psql", ["-qAt", "-U", "postgres", "-d", DB, "-v", "ON_ERROR_STOP=1", "-f", f], { stdio: ["ignore", "ignore", "pipe"] });
   psql("grant usage on schema public to service_role; grant all on all tables in schema public to service_role; grant all on all sequences in schema public to service_role;");
   psql(`select public.set_threads_token('T0', now() + interval '50 days')`);
@@ -240,4 +240,13 @@ test("13 審査用デモモード：権限確認前でも自分の投稿にだ�
   assert.match(r2.send, /送る返信がない/);
   assert.equal(world.replies.length, before + 1);
   psql(`update public.settings set review_demo=false`);
+});
+
+test("14 今すぐ実行は検索間隔を無視して検索する", async () => {
+  psql(`update public.keywords set last_searched_at = now() - interval '10 minutes'`);
+  const before = world.searchCalls;
+  await runPipeline(deps(), { force: false });
+  assert.equal(world.searchCalls, before, "通常は間隔内なら検索しない");
+  await runPipeline(deps(), { force: true });
+  assert.ok(world.searchCalls > before, "今すぐ実行では検索する");
 });

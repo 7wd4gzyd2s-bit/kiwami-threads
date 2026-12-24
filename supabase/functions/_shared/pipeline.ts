@@ -18,7 +18,7 @@ export type Deps = {
 
 export type RunReport = { stopped?: string; searched: number; found: number; prefiltered: number; judged: number; drafted: number; send: string; errors: string[] };
 
-export async function runPipeline(d: Deps, opts: { sendOnly?: boolean } = {}): Promise<RunReport> {
+export async function runPipeline(d: Deps, opts: { sendOnly?: boolean; force?: boolean } = {}): Promise<RunReport> {
   const rep: RunReport = { searched: 0, found: 0, prefiltered: 0, judged: 0, drafted: 0, send: "", errors: [] };
   const err = async (source: string, e: unknown) => {
     const m = e instanceof Error ? e.message : String(e);
@@ -56,7 +56,7 @@ export async function runPipeline(d: Deps, opts: { sendOnly?: boolean } = {}): P
 
   if (!opts.sendOnly) {
     // 検索
-    const due: string[] = await d.db.rpc("keywords_due");
+    const due: string[] = await d.db.rpc("keywords_due", { p_force: !!opts.force });
     for (const kw of due ?? []) {
       try {
         const results = await api.keywordSearch(kw);
