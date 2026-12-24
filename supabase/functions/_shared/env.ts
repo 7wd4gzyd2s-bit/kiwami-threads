@@ -61,7 +61,7 @@ export async function hmac(key: string, msg: string): Promise<string> {
 // Threads の公式認可画面のURL（管理者だけが作れる。15分有効の署名つき）
 export async function threadsConnectUrl(): Promise<string> {
   const ts = String(Date.now());
-  const u = new URL("https://threads.net/oauth/authorize");
+  const u = new URL("https://www.threads.com/oauth/authorize");
   u.searchParams.set("client_id", Deno.env.get("THREADS_APP_ID") ?? "");
   u.searchParams.set("redirect_uri", Deno.env.get("SUPABASE_URL") + "/functions/v1/oauth");
   u.searchParams.set("scope", "threads_basic,threads_content_publish,threads_keyword_search,threads_manage_replies");
