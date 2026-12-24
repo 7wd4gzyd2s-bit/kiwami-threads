@@ -87,7 +87,7 @@ const el = (tag, attrs = {}, ...kids) => {
   for (const k of kids.flat()) if (k != null) e.append(k instanceof Node ? k : document.createTextNode(String(k))); // 文字は必ずテキストとして入れる
   return e;
 };
-const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 2200); };
+const toast = (m) => { const t = $("#toast"); t.textContent = m; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), m.length > 30 ? 8000 : 2200); };
 const fmt = (s) => s ? new Date(s).toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "";
 const safeUrl = (u) => (typeof u === "string" && /^https:\/\/(www\.)?threads\.(net|com)\//.test(u)) ? u : null;
 
@@ -274,7 +274,7 @@ function loginView(msg) {
     el("p", { style: "color:var(--sub);font-size:13px" }, msg || "登録したメールアドレスにログイン用のリンクを送ります"),
     i, el("button", { class: "btn fill", style: "width:100%", onclick: async () => {
       const { error } = await sb.auth.signInWithOtp({ email: i.value.trim(), options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false } });
-      toast(error ? "送信できませんでした" : "メールを確認してください");
+      toast(error ? "送信できませんでした：" + (error.message || error.code || "") : "メールを確認してください");
     } }, "ログインリンクを送る")));
 }
 
