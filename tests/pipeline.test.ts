@@ -85,7 +85,7 @@ const deps = () => ({
 
 before(() => {
   psql(`drop database if exists ${DB}`, "postgres"); psql(`create database ${DB}`, "postgres");
-  for (const f of ["tests/supabase_stub.sql", "supabase/migrations/20261224000000_init.sql", "supabase/migrations/20261224000050_functions.sql", "supabase/migrations/20261224000060_admin.sql", "supabase/migrations/20261224000200_grants.sql", "supabase/migrations/20261224000300_stats_internal.sql", "supabase/migrations/20261224000500_review_demo.sql", "supabase/migrations/20261224000600_force_search.sql"])
+  for (const f of ["tests/supabase_stub.sql", "supabase/migrations/20261224000000_init.sql", "supabase/migrations/20261224000050_functions.sql", "supabase/migrations/20261224000060_admin.sql", "supabase/migrations/20261224000200_grants.sql", "supabase/migrations/20261224000300_stats_internal.sql", "supabase/migrations/20261224000500_review_demo.sql", "supabase/migrations/20261224000600_force_search.sql", "supabase/migrations/20261224000700_requeue.sql"])
     execFileSync("psql", ["-qAt", "-U", "postgres", "-d", DB, "-v", "ON_ERROR_STOP=1", "-f", f], { stdio: ["ignore", "ignore", "pipe"] });
   psql("grant usage on schema public to service_role; grant all on all tables in schema public to service_role; grant all on all sequences in schema public to service_role;");
   psql(`select public.set_threads_token('T0', now() + interval '50 days')`);
@@ -249,4 +249,10 @@ test("14 今すぐ実行は検索間隔を無視して検索する", async () =>
   assert.equal(world.searchCalls, before, "通常は間隔内なら検索しない");
   await runPipeline(deps(), { force: true });
   assert.ok(world.searchCalls > before, "今すぐ実行では検索する");
+});
+
+test("15 AIの呼び出しエラーで保留になった投稿は次の実行で判定し直す", async () => {
+  psql(`insert into public.posts(threads_post_id,username,text,posted_at,status) values ('E1','yui','三麻の仲間を探してます夜に打てる人いますか',now(),'judged'); insert into public.judgements(post_id,verdict,confidence,reason,model) select id,'hold',0,'判定エラー','j' from public.posts where threads_post_id='E1'`);
+  await runPipeline(deps());
+  assert.equal(psql("select verdict from public.judgements j join public.posts p on p.id=j.post_id where threads_post_id='E1'"), "target");
 });

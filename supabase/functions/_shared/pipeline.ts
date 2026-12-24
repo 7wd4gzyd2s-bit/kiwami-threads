@@ -75,6 +75,9 @@ export async function runPipeline(d: Deps, opts: { sendOnly?: boolean; force?: b
       }
     }
 
+    // AI の呼び出しに失敗して保留になった投稿は、もう一度判定する
+    await d.db.rpc("requeue_failed_judgements").catch((e) => err("requeue", e));
+
     // 事前フィルタと AI 判定（1回あたりの上限つき）
     const posts: Post[] = await d.db.rpc("take_new_posts", { p_limit: s.max_judgements_per_run * 3 });
     let judgedThisRun = 0;

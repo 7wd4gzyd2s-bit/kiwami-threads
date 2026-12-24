@@ -10,7 +10,7 @@ export class ClaudeClient {
     const res = await this.fetchFn("https://api.anthropic.com/v1/messages", {
       method: "POST",
       headers: { "x-api-key": this.apiKey, "anthropic-version": "2023-06-01", "content-type": "application/json" },
-      body: JSON.stringify({ model, max_tokens: maxTokens, temperature: 0.7, system, messages: [{ role: "user", content: user }] }),
+      body: JSON.stringify({ model, max_tokens: maxTokens, system, messages: [{ role: "user", content: user }] }),
     });
     const j: any = await res.json().catch(() => null);
     if (!res.ok) throw new Error(`Claude API ${res.status}: ${String(j?.error?.message ?? "").slice(0, 200)}`);
