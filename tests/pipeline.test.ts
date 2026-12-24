@@ -30,7 +30,7 @@ const db: Db = {
 };
 
 // ---- 偽の Threads API ----
-type World = { permission: boolean; posts: any[]; replies: any[]; publishStatus?: number; searchCalls: number };
+type World = { permission: boolean; posts: any[]; replies: any[]; publishStatus?: number; searchCalls: number; ownPost?: any };
 const world: World = { permission: false, posts: [], replies: [], searchCalls: 0 };
 const iso = (minAgo: number) => new Date(Date.now() - minAgo * 60000).toISOString();
 const fakeThreadsFetch = async (url: string, init?: RequestInit) => {
@@ -41,7 +41,8 @@ const fakeThreadsFetch = async (url: string, init?: RequestInit) => {
   if (u.pathname.endsWith("/me")) return J({ id: "1", username: "kiwami.jan" });
   if (u.pathname.endsWith("/keyword_search")) {
     world.searchCalls++;
-    const own = [{ id: "OWN1", username: "kiwami.jan", text: "麻雀の極 今夜も卓が立ってます", timestamp: iso(30) }];
+    const own: any[] = [{ id: "OWN1", username: "kiwami.jan", text: "麻雀の極 今夜も卓が立ってます", timestamp: iso(30) }];
+    if (world.ownPost) own.push(world.ownPost);
     return J({ data: world.permission ? [...own, ...world.posts] : own });
   }
   if (u.pathname.endsWith("/me/threads")) {
@@ -84,7 +85,7 @@ const deps = () => ({
 
 before(() => {
   psql(`drop database if exists ${DB}`, "postgres"); psql(`create database ${DB}`, "postgres");
-  for (const f of ["tests/supabase_stub.sql", "supabase/migrations/20261224000000_init.sql", "supabase/migrations/20261224000050_functions.sql", "supabase/migrations/20261224000060_admin.sql", "supabase/migrations/20261224000200_grants.sql", "supabase/migrations/20261224000300_stats_internal.sql"])
+  for (const f of ["tests/supabase_stub.sql", "supabase/migrations/20261224000000_init.sql", "supabase/migrations/20261224000050_functions.sql", "supabase/migrations/20261224000060_admin.sql", "supabase/migrations/20261224000200_grants.sql", "supabase/migrations/20261224000300_stats_internal.sql", "supabase/migrations/20261224000500_review_demo.sql"])
     execFileSync("psql", ["-qAt", "-U", "postgres", "-d", DB, "-v", "ON_ERROR_STOP=1", "-f", f], { stdio: ["ignore", "ignore", "pipe"] });
   psql("grant usage on schema public to service_role; grant all on all tables in schema public to service_role; grant all on all sequences in schema public to service_role;");
   psql(`select public.set_threads_token('T0', now() + interval '50 days')`);
@@ -214,4 +215,29 @@ test("12 管理画面：承認・編集・見送り。送れない文は承認�
   await admin({ action: "review", id: rid, op: "skip" });
   assert.equal(psql(`select status from public.replies where id=${rid}`), "skipped");
   assert.equal((await admin({ action: "review", id: rid, op: "approve" })).status, 400, "処理済みは再承認できない");
+});
+
+test("13 審査用デモモード：権限確認前でも自分の投稿にだけ返信でき、他人には返信しない", async () => {
+  psql(`update public.settings set permission_verified=false, review_demo=true, emergency_stop=false, auto_reply_enabled=true, mode='approval', max_replies_per_day=10, min_interval_minutes=10; update public.replies set sent_at = now() - interval '5 hours' where status='sent'; delete from public.error_logs; delete from public.contacted_users where username='kiwami.jan'`);
+  world.permission = false; world.publishStatus = undefined;
+  // 権限前の検索：自分の投稿だけ返る
+  const before = world.replies.length;
+  world.ownPost = { id: "OWN2", username: "kiwami.jan", text: "今日は三麻を3半荘打った 東場の押し引きがまだ難しい", timestamp: iso(5) };
+  psql(`update public.keywords set last_searched_at = null`);
+  await runPipeline(deps());
+  assert.equal(psql("select status from public.posts where threads_post_id='OWN2'"), "judged");
+  const rid = psql("select r.id from public.replies r join public.posts p on p.id=r.post_id where p.threads_post_id='OWN2'");
+  assert.ok(rid, "自分の投稿に下書きができる");
+  psql(`update public.replies set status='approved', approved_at=now() where id=${rid}`);
+  world.permission = true; // 自分の投稿への返信は権限前でも可（テスト用の偽APIでは permission で代用）
+  const r = await runPipeline(deps(), { sendOnly: true });
+  assert.equal(r.send, "送信成功");
+  assert.equal(world.replies.length, before + 1);
+  assert.equal(world.replies.at(-1).to, "OWN2");
+  // 他人の承認済み返信は送らない
+  psql(`insert into public.posts(threads_post_id,username,text,posted_at,status) values ('X9','zed','三麻たのしい',now(),'judged'); insert into public.replies(post_id,draft_text,status,approved_at) select id,'わかります三麻いいですよね','approved',now() from public.posts where threads_post_id='X9'; update public.replies set sent_at = now() - interval '5 hours' where status='sent'`);
+  const r2 = await runPipeline(deps(), { sendOnly: true });
+  assert.match(r2.send, /送る返信がない/);
+  assert.equal(world.replies.length, before + 1);
+  psql(`update public.settings set review_demo=false`);
 });

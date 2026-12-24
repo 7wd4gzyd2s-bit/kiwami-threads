@@ -147,6 +147,7 @@ function notices() {
   const s = data.settings, out = [];
   if (s.emergency_stop) out.push(el("div", { class: "notice red" }, "緊急停止中です。検索も返信も行いません。"));
   else if (s.paused_reason) out.push(el("div", { class: "notice red" }, "自動停止：" + s.paused_reason));
+  if (s.review_demo) out.push(el("div", { class: "notice" }, "審査用デモモード中：自分（" + (s.own_username || "連携アカウント") + "）の投稿だけを処理・返信します。録画が終わったら設定でオフにしてください。"));
   if (!s.permission_verified) out.push(el("div", { class: "notice" }, "Threads の検索権限（threads_keyword_search）がまだ確認できていません。確認できるまで返信は送信されません。"));
   return out;
 }
@@ -240,6 +241,10 @@ function set() {
       el("div", { class: "row" }, el("label", {}, "自動返信"), el("input", { type: "checkbox", class: "tog", checked: s.auto_reply_enabled, onchange: (e) => act("update_settings", { settings: { auto_reply_enabled: e.target.checked } }, "保存しました") })),
       el("div", { class: "row" }, el("label", {}, "モード"), sel),
       el("div", { class: "row" }, el("label", {}, "検索"), el("input", { type: "checkbox", class: "tog", checked: s.search_enabled, onchange: (e) => act("update_settings", { settings: { search_enabled: e.target.checked } }, "保存しました") }))),
+    el("h2", {}, "Meta審査用"),
+    el("div", { class: "card" },
+      el("div", { class: "row" }, el("label", {}, "審査用デモモード", el("small", {}, "オンの間は自分の投稿だけを処理・返信します（審査の録画用）")),
+        el("input", { type: "checkbox", class: "tog", checked: !!s.review_demo, onchange: (e) => act("update_settings", { settings: { review_demo: e.target.checked } }, e.target.checked ? "デモモードをオンにしました" : "デモモードをオフにしました") }))),
     el("h2", {}, "返信頻度"),
     el("div", { class: "card" },
       num("max_replies_per_day", "1日の上限（件）", "最初は3件程度がおすすめ", 0, 50),

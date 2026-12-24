@@ -45,7 +45,10 @@ export async function runPipeline(d: Deps, opts: { sendOnly?: boolean } = {}): P
   const api = d.threads(token);
 
   let own = "";
-  try { own = (await api.me()).username ?? ""; }
+  try {
+    own = (await api.me()).username ?? "";
+    if (own && own !== s.own_username) await d.db.rpc("set_own_username", { p_username: own });
+  }
   catch (e) {
     await err("me", e);
     if (e instanceof ApiError && (e.status === 401 || e.status === 403)) { rep.stopped = "トークンが無効"; return rep; }
@@ -76,7 +79,12 @@ export async function runPipeline(d: Deps, opts: { sendOnly?: boolean } = {}): P
     const posts: Post[] = await d.db.rpc("take_new_posts", { p_limit: s.max_judgements_per_run * 3 });
     let judgedThisRun = 0;
     for (const p of posts ?? []) {
-      const why = prefilter(p, { ownUsername: own, maxAgeHours: s.max_post_age_hours, now: d.now() });
+      const isOwn = !!own && (p.username ?? "").toLowerCase() === own.toLowerCase();
+      // 審査用デモモード：自分の投稿だけを処理する（他人の投稿は判定しない）
+      const why = s.review_demo
+        ? (!isOwn ? "審査用デモモード中（自分の投稿のみ処理）" : !(p.text ?? "").trim() ? "本文なし"
+           : (Date.now() - new Date(p.posted_at ?? 0).getTime()) / 3600000 > s.max_post_age_hours ? "古い投稿" : null)
+        : prefilter(p, { ownUsername: own, maxAgeHours: s.max_post_age_hours, now: d.now() });
       if (why) { rep.prefiltered++; await d.db.rpc("mark_prefiltered", { p_post_id: p.id, p_reason: why }); continue; }
       if (judgedThisRun >= s.max_judgements_per_run) { await d.db.rpc("mark_prefiltered", { p_post_id: p.id, p_reason: "今回の判定枠を超えたため見送り" }); continue; }
       try {

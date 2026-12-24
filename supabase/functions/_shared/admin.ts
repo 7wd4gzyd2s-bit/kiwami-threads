@@ -2,7 +2,7 @@
 import type { Db } from "./pipeline.ts";
 import { parseAndValidateReply } from "./core.ts";
 
-const SETTING_KEYS = ["auto_reply_enabled", "mode", "search_enabled", "max_replies_per_day", "min_interval_minutes", "active_start_hour", "active_end_hour", "min_confidence", "max_post_age_hours", "user_cooldown_days", "search_interval_minutes"];
+const SETTING_KEYS = ["auto_reply_enabled", "mode", "search_enabled", "max_replies_per_day", "min_interval_minutes", "active_start_hour", "active_end_hour", "min_confidence", "max_post_age_hours", "user_cooldown_days", "search_interval_minutes", "review_demo"];
 
 export async function handleAdmin(db: Db, body: any, runNow: () => Promise<unknown>): Promise<{ status: number; body: unknown }> {
   const a = String(body?.action ?? "");
